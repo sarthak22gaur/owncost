@@ -14,8 +14,10 @@ import { Card, CardBody, CardHeader, Tooltip, InfoIcon } from "./ui";
 type Row = {
   label: string;
   tooltip?: string;
-  /** higher = better. Used to highlight winners. */
-  invert?: boolean; // if true, lower value = better; otherwise lower value = better as well
+  /** When true, the highest value wins (e.g. MPG). Defaults to lowest-wins. */
+  higherIsBetter?: boolean;
+  /** When true, this row has no notion of a winner — don't highlight. */
+  noWinner?: boolean;
   format: (n: number) => string;
   value: (c: CarComparisonItem) => number;
   group?: string;
@@ -25,7 +27,7 @@ type Row = {
 const ROWS: Row[] = [
   { group: "Pricing", label: "Total cash price", format: formatMoney, value: (c) => c.totalCashPrice ?? c.price },
   { group: "Pricing", label: "Loan principal", format: formatMoney, value: (c) => Math.max(0, c.price - c.downPayment) },
-  { group: "Pricing", label: "Down payment", format: formatMoney, value: (c) => c.downPayment },
+  { group: "Pricing", label: "Down payment", format: formatMoney, value: (c) => c.downPayment, noWinner: true },
   {
     group: "Financing",
     label: "APR",
@@ -37,6 +39,7 @@ const ROWS: Row[] = [
     label: "Loan term",
     format: (n) => `${n} mo`,
     value: (c) => c.loanTermMonths,
+    noWinner: true,
   },
   {
     group: "Financing",
@@ -68,12 +71,13 @@ const ROWS: Row[] = [
     value: (c) => cashFlow(c).totalLoanPaid,
     tooltip: "Sum of all monthly payments. Cash flow, not economic cost.",
   },
-  { group: "Driving", label: "Annual mileage", format: formatInt, value: (c) => c.annualMileage },
+  { group: "Driving", label: "Annual mileage", format: formatInt, value: (c) => c.annualMileage, noWinner: true },
   {
     group: "Driving",
     label: "Effective MPG",
     format: (n) => formatMpg(n),
     value: (c) => effectiveMpg(c) ?? 0,
+    higherIsBetter: true,
   },
   {
     group: "Ownership cost",
@@ -151,11 +155,18 @@ export function ComparisonTable({ cars }: Props) {
     else last.rows.push(r);
   }
 
-  // Per row: compute best (lowest value among cars).
-  const minByRow = new Map<Row, number>();
+  // Per row: compute the winner. Skipped if the row has no winner concept
+  // (e.g. annual mileage) or if every car has the same value (a tie isn't
+  // interesting to highlight).
+  const bestByRow = new Map<Row, number>();
   for (const r of ROWS) {
+    if (r.noWinner) continue;
     const values = cars.map((c) => r.value(c));
-    minByRow.set(r, Math.min(...values));
+    if (values.every((v) => v === values[0])) continue;
+    bestByRow.set(
+      r,
+      r.higherIsBetter ? Math.max(...values) : Math.min(...values),
+    );
   }
 
   const totalRow = ROWS.find((r) => r.label === "Total ownership cost")!;
@@ -168,7 +179,8 @@ export function ComparisonTable({ cars }: Props) {
         <div>
           <h2 className="text-base font-semibold">Side-by-side comparison</h2>
           <p className="text-xs text-[color:var(--color-muted)]">
-            Lowest value in each row is highlighted. Final row is the headline TCO.
+            Best value in each row is highlighted (lowest cost, highest MPG).
+            Final row is the headline TCO.
           </p>
         </div>
       </CardHeader>
@@ -213,7 +225,7 @@ export function ComparisonTable({ cars }: Props) {
                   </td>
                 </tr>
                 {g.rows.map((r) => {
-                  const min = minByRow.get(r)!;
+                  const best = bestByRow.get(r);
                   return (
                     <tr
                       key={r.label}
@@ -235,19 +247,20 @@ export function ComparisonTable({ cars }: Props) {
                       </td>
                       {cars.map((c) => {
                         const v = r.value(c);
-                        const isMin = v === min && cars.length > 1;
+                        const isBest =
+                          best !== undefined && v === best && cars.length > 1;
                         return (
                           <td
                             key={c.id}
                             className={
-                              isMin
+                              isBest
                                 ? "px-4 py-2.5 tabular-nums text-[color:var(--color-good)]"
                                 : "px-4 py-2.5 tabular-nums"
                             }
                           >
                             <span className="inline-flex items-center gap-1">
                               {r.format(v)}
-                              {isMin && (
+                              {isBest && (
                                 <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-emerald-700">
                                   best
                                 </span>
