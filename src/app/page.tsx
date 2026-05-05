@@ -60,12 +60,9 @@ export default function Home() {
       setCars(saved.cars);
       setBaselineId(saved.baselineId ?? saved.cars[0].id);
       setGlobal(saved.global);
-    } else {
-      const seeded = demoCars();
-      setCars(seeded);
-      setBaselineId(seeded[0].id);
-      setGlobal(demoGlobal());
     }
+    // else: leave cars empty so the Welcome panel renders. Users can
+    // load the demo via its dedicated button on the welcome card.
     setHydrated(true);
   }, []);
 
