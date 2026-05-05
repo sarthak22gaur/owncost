@@ -114,6 +114,11 @@ type NumberInputProps = Omit<
   suffix?: string;
 };
 
+function formatForInput(v: number | undefined): string {
+  if (!Number.isFinite(v)) return "";
+  return String(Math.round((v as number) * 100) / 100);
+}
+
 export function NumberInput({
   value,
   onValueChange,
@@ -123,8 +128,17 @@ export function NumberInput({
   step,
   min,
   max,
+  onFocus,
+  onBlur,
   ...rest
 }: NumberInputProps) {
+  // Keep a local draft while the input is focused so the user can clear or
+  // type intermediate values like "" or "1." without the parent-controlled
+  // value prop snapping the display back to "0" mid-edit.
+  const [focused, setFocused] = React.useState(false);
+  const [draft, setDraft] = React.useState("");
+  const display = focused ? draft : formatForInput(value);
+
   return (
     <div
       className={cx(
@@ -141,17 +155,26 @@ export function NumberInput({
         step={step ?? "any"}
         min={min}
         max={max}
-        value={
-          Number.isFinite(value) ? Math.round((value as number) * 100) / 100 : ""
-        }
-        onChange={(e) => {
-          const v = e.target.value;
-          if (v === "") {
+        value={display}
+        onFocus={(e) => {
+          setDraft(formatForInput(value));
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          // Empty / unparseable on blur commits as 0.
+          if (draft === "" || Number.isNaN(Number(draft))) {
             onValueChange(0);
-          } else {
-            const n = Number(v);
-            if (!Number.isNaN(n)) onValueChange(n);
           }
+          onBlur?.(e);
+        }}
+        onChange={(e) => {
+          const next = e.target.value;
+          setDraft(next);
+          if (next === "") return; // allow empty mid-edit
+          const n = Number(next);
+          if (!Number.isNaN(n)) onValueChange(n);
         }}
         className="w-full bg-transparent text-sm focus:outline-none"
         {...rest}
