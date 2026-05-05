@@ -1,5 +1,6 @@
 import { Badge, NumberInput, Tooltip, InfoIcon } from "./ui";
 import type { CostField } from "@/types/car";
+import { formatMoney } from "@/lib/formatting";
 
 type Props = {
   label: string;
@@ -9,6 +10,15 @@ type Props = {
   onChange: (next: CostField) => void;
   tooltip?: string;
   showSourceMenu?: boolean;
+  /**
+   * Optional unit conversion: divide the stored value by this for display
+   * and multiply user input by this before storing. Useful for fields whose
+   * canonical unit is "5-year total" but which the user thinks of monthly.
+   * The stored value (and everything else in the app) stays as the total.
+   */
+  displayDivisor?: number;
+  /** Suffix shown inside the input (e.g. "/mo"). */
+  displaySuffix?: string;
 };
 
 const SOURCE_LABEL: Record<CostField["source"], string> = {
@@ -24,13 +34,20 @@ export function CostFieldInput({
   onChange,
   tooltip,
   showSourceMenu = true,
+  displayDivisor,
+  displaySuffix,
 }: Props) {
-  const handleValue = (n: number) => {
+  const divisor =
+    displayDivisor && displayDivisor > 0 ? displayDivisor : 1;
+  const showAlt = divisor !== 1;
+
+  const handleValue = (displayed: number) => {
+    const stored = displayed * divisor;
     onChange({
       ...field,
-      value: n,
+      value: stored,
       source: "manual",
-      manualValue: n,
+      manualValue: stored,
     });
   };
 
@@ -46,6 +63,14 @@ export function CostFieldInput({
       const v = field.manualValue ?? field.value;
       onChange({ ...field, source: "manual", value: v, manualValue: v });
     }
+  };
+
+  const fmtChip = (storedValue: number) => {
+    const display = storedValue / divisor;
+    if (divisor === 1) {
+      return `$${Math.round(display).toLocaleString()}`;
+    }
+    return `$${display.toFixed(2)}${displaySuffix ?? ""}`;
   };
 
   return (
@@ -73,27 +98,29 @@ export function CostFieldInput({
       </div>
       <NumberInput
         prefix="$"
-        value={field.value}
+        suffix={displaySuffix}
+        value={field.value / divisor}
         onValueChange={handleValue}
       />
+      {showAlt && (
+        <span className="text-[11px] text-[color:var(--color-muted)]">
+          ≈ {formatMoney(field.value)} total
+        </span>
+      )}
       {showSourceMenu && (
         <div className="flex flex-wrap items-center gap-1.5">
           {field.importedValue !== undefined && (
             <ResetChip
               onClick={() => setSource("imported")}
               disabled={field.source === "imported"}
-              label={`Reset to imported ($${Math.round(
-                field.importedValue,
-              ).toLocaleString()})`}
+              label={`Reset to imported (${fmtChip(field.importedValue)})`}
             />
           )}
           {computedValue !== undefined && (
             <ResetChip
               onClick={() => setSource("computed")}
               disabled={field.source === "computed"}
-              label={`Reset to computed ($${Math.round(
-                computedValue,
-              ).toLocaleString()})`}
+              label={`Reset to computed (${fmtChip(computedValue)})`}
             />
           )}
         </div>

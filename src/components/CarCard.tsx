@@ -59,6 +59,7 @@ export function CarCard({
   const tco = totalOwnershipCost(car);
   const mpg = effectiveMpg(car);
   const realMonthly = realMonthlyCost(car);
+  const ownershipMonths = Math.max(1, car.ownershipYears * 12);
 
   return (
     <Card className="flex flex-col">
@@ -317,21 +318,29 @@ export function CarCard({
                   tooltip="Interest paid on the loan, not total loan payments."
                 />
                 <CostFieldInput
-                  label="Fuel"
+                  label="Fuel (monthly)"
                   field={car.fuel}
                   computedValue={computedFuel}
                   onChange={(f) => updateCost("fuel", f)}
-                  tooltip="Estimated fuel spend based on mileage, MPG, gas price, and fuel inflation."
+                  tooltip="Monthly fuel spend. Stored as a total over the ownership period."
+                  displayDivisor={ownershipMonths}
+                  displaySuffix="/mo"
                 />
                 <CostFieldInput
-                  label="Insurance"
+                  label="Insurance (monthly)"
                   field={car.insurance}
                   onChange={(f) => updateCost("insurance", f)}
+                  tooltip="Monthly insurance premium. Stored as a total over the ownership period."
+                  displayDivisor={ownershipMonths}
+                  displaySuffix="/mo"
                 />
                 <CostFieldInput
-                  label="Maintenance"
+                  label="Maintenance (monthly)"
                   field={car.maintenance}
                   onChange={(f) => updateCost("maintenance", f)}
+                  tooltip="Monthly maintenance budget. Stored as a total over the ownership period."
+                  displayDivisor={ownershipMonths}
+                  displaySuffix="/mo"
                 />
                 <CostFieldInput
                   label="Repairs"
