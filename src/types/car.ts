@@ -50,8 +50,23 @@ export type CarComparisonItem = {
   importedRawText?: string;
 };
 
+export type GlobalAssumptions = {
+  annualMileage: number;
+  gasPrice: number;
+  ownershipYears: number;
+};
+
+export const DEFAULT_GLOBAL: GlobalAssumptions = {
+  annualMileage: 15000,
+  gasPrice: 4.5,
+  ownershipYears: 5,
+};
+
 export type ComparisonState = {
   cars: CarComparisonItem[];
   /** id of the car used as the baseline for the delta panel. */
   baselineId?: string;
+  /** Shared driving/financing assumptions. A per-car field is considered
+   *  "overridden" when it differs from the corresponding global value. */
+  global: GlobalAssumptions;
 };

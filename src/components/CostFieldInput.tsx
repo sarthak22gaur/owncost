@@ -77,29 +77,49 @@ export function CostFieldInput({
         onValueChange={handleValue}
       />
       {showSourceMenu && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[color:var(--color-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5">
           {field.importedValue !== undefined && (
-            <button
-              type="button"
+            <ResetChip
               onClick={() => setSource("imported")}
               disabled={field.source === "imported"}
-              className="rounded-sm px-1 py-0.5 hover:bg-zinc-100 disabled:opacity-50"
-            >
-              use imported (${Math.round(field.importedValue).toLocaleString()})
-            </button>
+              label={`Reset to imported ($${Math.round(
+                field.importedValue,
+              ).toLocaleString()})`}
+            />
           )}
           {computedValue !== undefined && (
-            <button
-              type="button"
+            <ResetChip
               onClick={() => setSource("computed")}
               disabled={field.source === "computed"}
-              className="rounded-sm px-1 py-0.5 hover:bg-zinc-100 disabled:opacity-50"
-            >
-              use computed (${Math.round(computedValue).toLocaleString()})
-            </button>
+              label={`Reset to computed ($${Math.round(
+                computedValue,
+              ).toLocaleString()})`}
+            />
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function ResetChip({
+  onClick,
+  disabled,
+  label,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex items-center gap-1 rounded-md border border-dashed border-zinc-300 px-1.5 py-0.5 text-[11px] text-zinc-600 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+    >
+      <span aria-hidden>↺</span>
+      {label}
+    </button>
   );
 }

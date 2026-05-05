@@ -126,6 +126,28 @@ export function cashFlow(car: CarComparisonItem): CashFlow {
   };
 }
 
+/**
+ * "Real monthly cost" — what the car actually costs per month while you own it,
+ * as cash outflow:
+ *   loan payment (covers principal + interest)
+ *   + 1/N of the operating costs spread over ownershipYears * 12 months
+ *
+ * Operating costs = fuel + insurance + maintenance + repairs + taxes/fees.
+ * Depreciation isn't here (it's economic, not cash) and financing isn't either
+ * (already inside the loan payment).
+ */
+export function realMonthlyCost(car: CarComparisonItem): number {
+  const { monthlyPayment: pmt } = cashFlow(car);
+  const operating =
+    resolveCost(car.fuel) +
+    resolveCost(car.insurance) +
+    resolveCost(car.maintenance) +
+    resolveCost(car.repairs) +
+    resolveCost(car.taxesFees);
+  const months = Math.max(1, car.ownershipYears * 12);
+  return pmt + operating / months;
+}
+
 function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));
 }

@@ -13,18 +13,20 @@ import {
   InfoIcon,
 } from "./ui";
 import { CostFieldInput } from "./CostFieldInput";
-import type { CarComparisonItem, CostField } from "@/types/car";
+import type { CarComparisonItem, CostField, GlobalAssumptions } from "@/types/car";
 import {
   cashFlow,
   computedFinancingCost,
   computedFuelCost,
   effectiveMpg,
+  realMonthlyCost,
   totalOwnershipCost,
 } from "@/lib/calculations";
-import { formatMoney, formatMpg } from "@/lib/formatting";
+import { formatInt, formatMoney, formatMpg } from "@/lib/formatting";
 
 type Props = {
   car: CarComparisonItem;
+  global: GlobalAssumptions;
   onChange: (next: CarComparisonItem) => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -34,6 +36,7 @@ type Props = {
 
 export function CarCard({
   car,
+  global,
   onChange,
   onDuplicate,
   onDelete,
@@ -55,6 +58,7 @@ export function CarCard({
   const cf = cashFlow(car);
   const tco = totalOwnershipCost(car);
   const mpg = effectiveMpg(car);
+  const realMonthly = realMonthlyCost(car);
 
   return (
     <Card className="flex flex-col">
@@ -97,7 +101,7 @@ export function CarCard({
           tco={tco}
           monthly={cf.monthlyPayment}
           mpg={mpg}
-          totalLoan={cf.totalLoanPaid}
+          realMonthly={realMonthly}
         />
 
         {open && (
@@ -179,6 +183,14 @@ export function CarCard({
                     value={car.ownershipYears}
                     onValueChange={(n) => update("ownershipYears", n)}
                   />
+                  <MatchGlobalChip
+                    current={car.ownershipYears}
+                    target={global.ownershipYears}
+                    label={`${global.ownershipYears} yr`}
+                    onClick={() =>
+                      update("ownershipYears", global.ownershipYears)
+                    }
+                  />
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3 text-xs text-[color:var(--color-muted)] sm:grid-cols-3">
@@ -195,6 +207,14 @@ export function CarCard({
                     suffix="mi/yr"
                     value={car.annualMileage}
                     onValueChange={(n) => update("annualMileage", n)}
+                  />
+                  <MatchGlobalChip
+                    current={car.annualMileage}
+                    target={global.annualMileage}
+                    label={`${formatInt(global.annualMileage)} mi/yr`}
+                    onClick={() =>
+                      update("annualMileage", global.annualMileage)
+                    }
                   />
                 </Field>
                 <Field label="City mix">
@@ -229,6 +249,12 @@ export function CarCard({
                     suffix="/gal"
                     value={car.gasPrice}
                     onValueChange={(n) => update("gasPrice", n)}
+                  />
+                  <MatchGlobalChip
+                    current={car.gasPrice}
+                    target={global.gasPrice}
+                    label={`$${global.gasPrice.toFixed(2)}/gal`}
+                    onClick={() => update("gasPrice", global.gasPrice)}
                   />
                 </Field>
                 <Field label="City MPG">
@@ -360,12 +386,12 @@ function SummaryStrip({
   tco,
   monthly,
   mpg,
-  totalLoan,
+  realMonthly,
 }: {
   tco: number;
   monthly: number;
   mpg?: number;
-  totalLoan: number;
+  realMonthly: number;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-3 sm:grid-cols-4">
@@ -374,14 +400,41 @@ function SummaryStrip({
         value={formatMoney(tco)}
         tooltip="Ownership cost: depreciation + interest + fuel + insurance + maintenance + repairs + taxes/fees. Excludes principal so price isn't double-counted."
       />
-      <BigStat label="Monthly payment" value={formatMoney(monthly, 2)} />
-      <BigStat label="Effective MPG" value={formatMpg(mpg)} />
       <BigStat
-        label="Total loan paid"
-        value={formatMoney(totalLoan)}
-        tooltip="Sum of all monthly payments — cash flow, not economic cost."
+        label="Real monthly cost"
+        value={formatMoney(realMonthly, 2)}
+        tooltip="Loan payment + (fuel + insurance + maintenance + repairs + taxes) divided over the ownership period. The actual cash burn per month."
       />
+      <BigStat
+        label="Monthly payment"
+        value={formatMoney(monthly, 2)}
+        tooltip="Loan payment only, not including operating costs."
+      />
+      <BigStat label="Effective MPG" value={formatMpg(mpg)} />
     </div>
+  );
+}
+
+function MatchGlobalChip({
+  current,
+  target,
+  label,
+  onClick,
+}: {
+  current: number;
+  target: number;
+  label: string;
+  onClick: () => void;
+}) {
+  if (current === target) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="self-start rounded-md border border-dashed border-zinc-300 px-1.5 py-0.5 text-[11px] text-zinc-600 transition-colors hover:bg-zinc-50"
+    >
+      <span aria-hidden>↺</span> match global ({label})
+    </button>
   );
 }
 

@@ -3,6 +3,7 @@ import {
   cashFlow,
   deltaBreakdown,
   effectiveMpg,
+  realMonthlyCost,
   totalOwnershipCost,
 } from "../src/lib/calculations";
 
@@ -10,14 +11,16 @@ const [elantra, sonata] = demoCars();
 
 console.log("Elantra:");
 console.log("  effective mpg:", effectiveMpg(elantra)?.toFixed(1));
-console.log("  monthly:", cashFlow(elantra).monthlyPayment.toFixed(2));
+console.log("  monthly payment:", cashFlow(elantra).monthlyPayment.toFixed(2));
+console.log("  real monthly cost:", realMonthlyCost(elantra).toFixed(2));
 console.log("  TCO:", totalOwnershipCost(elantra).toFixed(0));
 console.log("  fuel:", elantra.fuel.value.toFixed(0));
 console.log("  financing interest:", elantra.financing.value.toFixed(0));
 
 console.log("\nSonata:");
 console.log("  effective mpg:", effectiveMpg(sonata)?.toFixed(1));
-console.log("  monthly:", cashFlow(sonata).monthlyPayment.toFixed(2));
+console.log("  monthly payment:", cashFlow(sonata).monthlyPayment.toFixed(2));
+console.log("  real monthly cost:", realMonthlyCost(sonata).toFixed(2));
 console.log("  TCO:", totalOwnershipCost(sonata).toFixed(0));
 console.log("  fuel:", sonata.fuel.value.toFixed(0));
 console.log("  financing interest:", sonata.financing.value.toFixed(0));

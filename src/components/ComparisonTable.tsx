@@ -3,6 +3,7 @@ import type { CarComparisonItem } from "@/types/car";
 import {
   cashFlow,
   effectiveMpg,
+  realMonthlyCost,
   resolveCost,
   totalOwnershipCost,
   totalInterest,
@@ -42,6 +43,16 @@ const ROWS: Row[] = [
     label: "Monthly payment",
     format: (n) => formatMoney(n, 2),
     value: (c) => cashFlow(c).monthlyPayment,
+    tooltip: "Loan payment only.",
+  },
+  {
+    group: "Financing",
+    label: "Real monthly cost",
+    format: (n) => formatMoney(n, 2),
+    value: (c) => realMonthlyCost(c),
+    tooltip:
+      "Loan payment + (fuel + insurance + maintenance + repairs + taxes) divided over the ownership period. The actual cash burn per month.",
+    emphasize: true,
   },
   {
     group: "Financing",

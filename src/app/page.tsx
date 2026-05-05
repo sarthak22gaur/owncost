@@ -1,10 +1,16 @@
 "use client";
 
 import * as React from "react";
-import type { CarComparisonItem, ComparisonState } from "@/types/car";
+import {
+  DEFAULT_GLOBAL,
+  type CarComparisonItem,
+  type ComparisonState,
+  type GlobalAssumptions,
+} from "@/types/car";
 import { CarCard } from "@/components/CarCard";
 import { ComparisonTable } from "@/components/ComparisonTable";
 import { DeltaBreakdown } from "@/components/DeltaBreakdown";
+import { GlobalAssumptionsPanel } from "@/components/GlobalAssumptions";
 import { PasteReportModal } from "@/components/PasteReportModal";
 import { SummaryCards } from "@/components/SummaryCards";
 import { Button } from "@/components/ui";
@@ -14,11 +20,12 @@ import {
   duplicateCar,
 } from "@/lib/import";
 import { recomputeDerived } from "@/lib/calculations";
-import { demoCars } from "@/lib/seed";
+import { demoCars, demoGlobal } from "@/lib/seed";
 import { clearState, loadState, saveState } from "@/lib/storage";
 
 export default function Home() {
   const [cars, setCars] = React.useState<CarComparisonItem[]>([]);
+  const [global, setGlobal] = React.useState<GlobalAssumptions>(DEFAULT_GLOBAL);
   const [baselineId, setBaselineId] = React.useState<string | undefined>();
   const [comparisonId, setComparisonId] = React.useState<string | undefined>();
   const [pasteOpen, setPasteOpen] = React.useState(false);
@@ -33,10 +40,12 @@ export default function Home() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCars(saved.cars);
       setBaselineId(saved.baselineId ?? saved.cars[0].id);
+      setGlobal(saved.global);
     } else {
       const seeded = demoCars();
       setCars(seeded);
       setBaselineId(seeded[0].id);
+      setGlobal(demoGlobal());
     }
     setHydrated(true);
   }, []);
@@ -44,9 +53,9 @@ export default function Home() {
   // Persist on change.
   React.useEffect(() => {
     if (!hydrated) return;
-    const state: ComparisonState = { cars, baselineId };
+    const state: ComparisonState = { cars, baselineId, global };
     saveState(state);
-  }, [cars, baselineId, hydrated]);
+  }, [cars, baselineId, global, hydrated]);
 
   const updateCar = (next: CarComparisonItem) => {
     setCars((prev) =>
@@ -54,8 +63,31 @@ export default function Home() {
     );
   };
 
+  /**
+   * Update shared assumptions and propagate to cars whose current value
+   * matches the previous global value (i.e. cars that haven't been overridden).
+   * Cars whose value differs from prev global keep their override.
+   */
+  const updateGlobal = (next: GlobalAssumptions) => {
+    setGlobal((prev) => {
+      setCars((prevCars) =>
+        prevCars.map((c) => {
+          const u: Partial<CarComparisonItem> = {};
+          if (c.annualMileage === prev.annualMileage)
+            u.annualMileage = next.annualMileage;
+          if (c.gasPrice === prev.gasPrice) u.gasPrice = next.gasPrice;
+          if (c.ownershipYears === prev.ownershipYears)
+            u.ownershipYears = next.ownershipYears;
+          if (Object.keys(u).length === 0) return c;
+          return recomputeDerived({ ...c, ...u });
+        }),
+      );
+      return next;
+    });
+  };
+
   const addBlank = () => {
-    const car = blankCar(`Car ${cars.length + 1}`);
+    const car = blankCar(global, `Car ${cars.length + 1}`);
     setCars((prev) => [...prev, car]);
     if (!baselineId) setBaselineId(car.id);
   };
@@ -81,7 +113,7 @@ export default function Home() {
     parsed: Parameters<React.ComponentProps<typeof PasteReportModal>["onConfirm"]>[0],
     rawText: string,
   ) => {
-    const car = carFromParsed(parsed, rawText);
+    const car = carFromParsed(parsed, rawText, global);
     setCars((prev) => [...prev, car]);
     if (!baselineId) setBaselineId(car.id);
     setPasteOpen(false);
@@ -92,6 +124,7 @@ export default function Home() {
     setCars(seeded);
     setBaselineId(seeded[0].id);
     setComparisonId(seeded[1]?.id);
+    setGlobal(demoGlobal());
   };
 
   const reset = () => {
@@ -103,11 +136,12 @@ export default function Home() {
       setCars([]);
       setBaselineId(undefined);
       setComparisonId(undefined);
+      setGlobal(DEFAULT_GLOBAL);
     }
   };
 
   const exportJson = () => {
-    const data = JSON.stringify({ cars, baselineId }, null, 2);
+    const data = JSON.stringify({ cars, baselineId, global }, null, 2);
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -124,6 +158,7 @@ export default function Home() {
       if (!Array.isArray(parsed.cars)) throw new Error("Invalid file");
       setCars(parsed.cars);
       setBaselineId(parsed.baselineId ?? parsed.cars[0]?.id);
+      if (parsed.global) setGlobal(parsed.global);
     } catch {
       window.alert("Could not import file. Make sure it's a JSON export.");
     }
@@ -155,6 +190,7 @@ export default function Home() {
           }}
         />
 
+        <GlobalAssumptionsPanel value={global} onChange={updateGlobal} />
         <SummaryCards cars={cars} />
         <ComparisonTable cars={cars} />
         <DeltaBreakdown
@@ -172,6 +208,7 @@ export default function Home() {
               <CarCard
                 key={c.id}
                 car={c}
+                global={global}
                 onChange={updateCar}
                 onDuplicate={() => duplicate(c.id)}
                 onDelete={() => removeCar(c.id)}

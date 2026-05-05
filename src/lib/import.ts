@@ -1,4 +1,4 @@
-import type { CarComparisonItem } from "@/types/car";
+import type { CarComparisonItem, GlobalAssumptions } from "@/types/car";
 import type { ParsedReport } from "./parser";
 import {
   computedFinancingCost,
@@ -11,7 +11,10 @@ export function newId(): string {
 }
 
 /** A blank car with sensible defaults so the user can start from scratch. */
-export function blankCar(name = "New car"): CarComparisonItem {
+export function blankCar(
+  global: GlobalAssumptions,
+  name = "New car",
+): CarComparisonItem {
   const car: CarComparisonItem = {
     id: newId(),
     name,
@@ -19,14 +22,14 @@ export function blankCar(name = "New car"): CarComparisonItem {
     downPayment: 0,
     apr: 0,
     loanTermMonths: 60,
-    ownershipYears: 5,
-    annualMileage: 12000,
+    ownershipYears: global.ownershipYears,
+    annualMileage: global.annualMileage,
     cityPercent: 45,
     highwayPercent: 55,
     cityMpg: undefined,
     highwayMpg: undefined,
     combinedMpg: 30,
-    gasPrice: 4,
+    gasPrice: global.gasPrice,
     fuelInflationPct: 3,
     depreciation: { value: 0, source: "manual" },
     taxesFees: { value: 0, source: "manual" },
@@ -49,6 +52,7 @@ export function blankCar(name = "New car"): CarComparisonItem {
 export function carFromParsed(
   parsed: ParsedReport,
   rawText: string,
+  global: GlobalAssumptions,
 ): CarComparisonItem {
   const headerName = [parsed.year, parsed.make, parsed.model, parsed.trim]
     .filter(Boolean)
@@ -65,14 +69,14 @@ export function carFromParsed(
     downPayment: 0,
     apr: 0,
     loanTermMonths: 60,
-    ownershipYears: 5,
-    annualMileage: parsed.annualMileage ?? 15000,
+    ownershipYears: global.ownershipYears,
+    annualMileage: parsed.annualMileage ?? global.annualMileage,
     cityPercent: 45,
     highwayPercent: 55,
     cityMpg: undefined,
     highwayMpg: undefined,
     combinedMpg: 30,
-    gasPrice: 4,
+    gasPrice: global.gasPrice,
     fuelInflationPct: 3,
     depreciation: parsed.depreciation !== undefined
       ? makeImportedField(parsed.depreciation)

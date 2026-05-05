@@ -1,4 +1,4 @@
-import type { CarComparisonItem } from "@/types/car";
+import type { CarComparisonItem, GlobalAssumptions } from "@/types/car";
 import {
   computedFinancingCost,
   computedFuelCost,
@@ -80,4 +80,8 @@ export function demoCars(): CarComparisonItem[] {
   // Avoid unused-import false positive for makeComputedField in some builds.
   void makeComputedField;
   return [elantra(), sonata()];
+}
+
+export function demoGlobal(): GlobalAssumptions {
+  return { annualMileage: 15000, gasPrice: 4.5, ownershipYears: 5 };
 }
