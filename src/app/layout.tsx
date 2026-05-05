@@ -12,10 +12,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const description =
+  "Turn generic car ownership reports into your personalized car-buying decision model. Compare TCO using your mileage, financing, and fuel assumptions.";
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3005");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "OwnCost — Personalized car cost-to-own comparison",
-  description:
-    "Turn generic car ownership reports into your personalized car-buying decision model. Compare TCO using your mileage, financing, and fuel assumptions.",
+  description,
+  openGraph: {
+    title: "OwnCost — Personalized car cost-to-own comparison",
+    description,
+    type: "website",
+    siteName: "OwnCost",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OwnCost — Personalized car cost-to-own comparison",
+    description,
+  },
 };
 
 export default function RootLayout({

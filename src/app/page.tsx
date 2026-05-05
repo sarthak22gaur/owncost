@@ -14,6 +14,7 @@ import { DemoVideoModal } from "@/components/DemoVideoModal";
 import { GlobalAssumptionsPanel } from "@/components/GlobalAssumptions";
 import { PasteReportModal } from "@/components/PasteReportModal";
 import { SummaryCards } from "@/components/SummaryCards";
+import { Welcome } from "@/components/Welcome";
 import { Button } from "@/components/ui";
 import {
   blankCar,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/import";
 import { recomputeDerived } from "@/lib/calculations";
 import { demoCars, demoGlobal } from "@/lib/seed";
+import { buildShareUrl, decodeShare, SHARE_PARAM } from "@/lib/share";
 import { clearState, loadState, saveState } from "@/lib/storage";
 
 export default function Home() {
@@ -33,13 +35,28 @@ export default function Home() {
   const [demoOpen, setDemoOpen] = React.useState(false);
   const [hydrated, setHydrated] = React.useState(false);
 
-  // Hydrate from localStorage. The setState inside an effect is intentional
-  // here: localStorage is an external system we synchronize from on mount,
-  // and we can't read it during render (SSR mismatch).
+  // Hydrate from URL share param > localStorage > demo. Synchronizing from
+  // these external sources during an effect is the intended pattern; we
+  // can't read them during render without an SSR mismatch.
   React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get(SHARE_PARAM);
+    if (shared) {
+      const decoded = decodeShare(shared);
+      if (decoded && decoded.cars.length > 0) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCars(decoded.cars);
+        setBaselineId(decoded.baselineId ?? decoded.cars[0].id);
+        setGlobal(decoded.global);
+        // Strip the share param from the URL so the user's edits don't get
+        // bookmarked under the original sender's link.
+        window.history.replaceState({}, "", window.location.pathname);
+        setHydrated(true);
+        return;
+      }
+    }
     const saved = loadState();
     if (saved && saved.cars.length > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCars(saved.cars);
       setBaselineId(saved.baselineId ?? saved.cars[0].id);
       setGlobal(saved.global);
@@ -167,12 +184,30 @@ export default function Home() {
   };
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [shareCopied, setShareCopied] = React.useState(false);
+  const shareTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  const share = async () => {
+    const url = buildShareUrl({ cars, baselineId, global });
+    try {
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+      shareTimeoutRef.current = setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // Fall back to a prompt if clipboard isn't available.
+      window.prompt("Copy this share link:", url);
+    }
+  };
 
   return (
     <div className="flex min-h-full flex-col bg-[color:var(--color-background)]">
       <Header />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <Toolbar
+          hasCars={cars.length > 0}
           onAdd={addBlank}
           onPaste={() => setPasteOpen(true)}
           onWatchDemo={() => setDemoOpen(true)}
@@ -180,6 +215,8 @@ export default function Home() {
           onReset={reset}
           onExport={exportJson}
           onImportClick={() => fileInputRef.current?.click()}
+          onShare={share}
+          shareCopied={shareCopied}
         />
         <input
           ref={fileInputRef}
@@ -193,39 +230,44 @@ export default function Home() {
           }}
         />
 
-        <GlobalAssumptionsPanel value={global} onChange={updateGlobal} />
-        <SummaryCards cars={cars} />
-        <ComparisonTable cars={cars} />
-        <DeltaBreakdown
-          cars={cars}
-          baselineId={baselineId}
-          onChangeBaseline={setBaselineId}
-          comparisonId={comparisonId}
-          onChangeComparison={setComparisonId}
-        />
+        {cars.length === 0 ? (
+          <Welcome
+            onPaste={() => setPasteOpen(true)}
+            onLoadDemo={loadDemo}
+            onWatchDemo={() => setDemoOpen(true)}
+          />
+        ) : (
+          <>
+            <GlobalAssumptionsPanel value={global} onChange={updateGlobal} />
+            <SummaryCards cars={cars} />
+            <ComparisonTable cars={cars} />
+            <DeltaBreakdown
+              cars={cars}
+              baselineId={baselineId}
+              onChangeBaseline={setBaselineId}
+              comparisonId={comparisonId}
+              onChangeComparison={setComparisonId}
+            />
 
-        <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Cars</h2>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            {cars.map((c) => (
-              <CarCard
-                key={c.id}
-                car={c}
-                global={global}
-                onChange={updateCar}
-                onDuplicate={() => duplicate(c.id)}
-                onDelete={() => removeCar(c.id)}
-                isBaseline={baselineId === c.id}
-                onSetBaseline={() => setBaselineId(c.id)}
-              />
-            ))}
-            {cars.length === 0 && (
-              <div className="rounded-xl border border-dashed border-[color:var(--color-border)] bg-white p-8 text-center text-sm text-[color:var(--color-muted)]">
-                No cars yet. Add one manually, paste a report, or load the demo.
+            <section className="flex flex-col gap-4">
+              <h2 className="text-lg font-semibold">Cars</h2>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {cars.map((c) => (
+                  <CarCard
+                    key={c.id}
+                    car={c}
+                    global={global}
+                    onChange={updateCar}
+                    onDuplicate={() => duplicate(c.id)}
+                    onDelete={() => removeCar(c.id)}
+                    isBaseline={baselineId === c.id}
+                    onSetBaseline={() => setBaselineId(c.id)}
+                  />
+                ))}
               </div>
-            )}
-          </div>
-        </section>
+            </section>
+          </>
+        )}
 
         <Footnote />
       </main>
@@ -270,6 +312,7 @@ function Header() {
 }
 
 function Toolbar({
+  hasCars,
   onAdd,
   onPaste,
   onWatchDemo,
@@ -277,7 +320,10 @@ function Toolbar({
   onReset,
   onExport,
   onImportClick,
+  onShare,
+  shareCopied,
 }: {
+  hasCars: boolean;
   onAdd: () => void;
   onPaste: () => void;
   onWatchDemo: () => void;
@@ -285,6 +331,8 @@ function Toolbar({
   onReset: () => void;
   onExport: () => void;
   onImportClick: () => void;
+  onShare: () => void;
+  shareCopied: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -305,19 +353,30 @@ function Toolbar({
         </button>
       </div>
       <Button onClick={onAdd}>Add car manually</Button>
-      <Button variant="ghost" onClick={onDemo}>
-        Load demo (Sonata vs Elantra)
-      </Button>
-      <div className="ml-auto flex flex-wrap gap-2">
-        <Button variant="ghost" onClick={onExport}>
-          Export JSON
+      {!hasCars && (
+        <Button variant="ghost" onClick={onDemo}>
+          Load demo (Sonata vs Elantra)
         </Button>
+      )}
+      <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+        {hasCars && (
+          <Button variant="ghost" onClick={onShare}>
+            {shareCopied ? "✓ Copied" : "Share link"}
+          </Button>
+        )}
+        {hasCars && (
+          <Button variant="ghost" onClick={onExport}>
+            Export JSON
+          </Button>
+        )}
         <Button variant="ghost" onClick={onImportClick}>
           Import JSON
         </Button>
-        <Button variant="danger" onClick={onReset}>
-          Reset
-        </Button>
+        {hasCars && (
+          <Button variant="danger" onClick={onReset}>
+            Reset
+          </Button>
+        )}
       </div>
     </div>
   );

@@ -188,7 +188,7 @@ export function ComparisonTable({ cars }: Props) {
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-[color:var(--color-muted)]">
-              <th className="sticky left-0 z-10 w-56 bg-zinc-50 px-4 py-3 font-semibold">
+              <th className="sticky left-0 z-10 w-40 bg-zinc-50 px-3 py-3 font-semibold sm:w-56 sm:px-4">
                 Row
               </th>
               {cars.map((c, idx) => {
@@ -198,7 +198,7 @@ export function ComparisonTable({ cars }: Props) {
                 return (
                   <th
                     key={c.id}
-                    className="px-4 py-3 align-bottom font-semibold text-[color:var(--color-foreground)]"
+                    className="px-3 py-3 align-bottom font-semibold text-[color:var(--color-foreground)] sm:px-4"
                   >
                     <div className="flex flex-col gap-0.5">
                       <span className="text-sm">{c.name}</span>
@@ -235,7 +235,7 @@ export function ComparisonTable({ cars }: Props) {
                           : "border-t border-[color:var(--color-border)]"
                       }
                     >
-                      <td className="sticky left-0 z-[1] bg-[color:var(--color-surface)] px-4 py-2.5">
+                      <td className="sticky left-0 z-[1] bg-[color:var(--color-surface)] px-3 py-2.5 sm:px-4">
                         <span className="flex items-center gap-1">
                           {r.label}
                           {r.tooltip && (
@@ -254,8 +254,8 @@ export function ComparisonTable({ cars }: Props) {
                             key={c.id}
                             className={
                               isBest
-                                ? "px-4 py-2.5 tabular-nums text-[color:var(--color-good)]"
-                                : "px-4 py-2.5 tabular-nums"
+                                ? "px-3 py-2.5 tabular-nums text-[color:var(--color-good)] sm:px-4"
+                                : "px-3 py-2.5 tabular-nums sm:px-4"
                             }
                           >
                             <span className="inline-flex items-center gap-1">

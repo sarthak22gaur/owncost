@@ -63,8 +63,8 @@ export function CarCard({
 
   return (
     <Card className="flex flex-col">
-      <CardHeader className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1 min-w-0">
+      <CardHeader className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex w-full min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
             <input
               value={car.name}
@@ -79,7 +79,7 @@ export function CarCard({
               .join(" · ") || "Unspecified vehicle"}
           </div>
         </div>
-        <div className="flex flex-shrink-0 gap-1">
+        <div className="flex flex-wrap gap-1">
           {!isBaseline && (
             <Button size="sm" variant="ghost" onClick={onSetBaseline}>
               Set baseline

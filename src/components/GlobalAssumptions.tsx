@@ -23,7 +23,7 @@ export function GlobalAssumptionsPanel({ value, onChange }: Props) {
             on a car to revert.
           </p>
         </div>
-        <div className="grid flex-shrink-0 grid-cols-3 gap-3">
+        <div className="grid flex-shrink-0 grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="Annual mileage">
             <NumberInput
               suffix="mi/yr"
