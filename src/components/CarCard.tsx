@@ -270,7 +270,7 @@ export function CarCard({
                     onValueChange={(n) => update("highwayMpg", n || undefined)}
                   />
                 </Field>
-                <Field label="Combined MPG (fallback)">
+                <Field label="Combined MPG">
                   <NumberInput
                     value={car.combinedMpg ?? 0}
                     onValueChange={(n) => update("combinedMpg", n || undefined)}

@@ -206,18 +206,18 @@ export default function Home() {
     <div className="flex min-h-full flex-col bg-[color:var(--color-background)]">
       <Header />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-        <Toolbar
-          hasCars={cars.length > 0}
-          onAdd={addBlank}
-          onPaste={() => setPasteOpen(true)}
-          onWatchDemo={() => setDemoOpen(true)}
-          onDemo={loadDemo}
-          onReset={reset}
-          onExport={exportJson}
-          onImportClick={() => fileInputRef.current?.click()}
-          onShare={share}
-          shareCopied={shareCopied}
-        />
+        {cars.length > 0 && (
+          <Toolbar
+            onAdd={addBlank}
+            onPaste={() => setPasteOpen(true)}
+            onWatchDemo={() => setDemoOpen(true)}
+            onReset={reset}
+            onExport={exportJson}
+            onImportClick={() => fileInputRef.current?.click()}
+            onShare={share}
+            shareCopied={shareCopied}
+          />
+        )}
         <input
           ref={fileInputRef}
           type="file"
@@ -312,22 +312,18 @@ function Header() {
 }
 
 function Toolbar({
-  hasCars,
   onAdd,
   onPaste,
   onWatchDemo,
-  onDemo,
   onReset,
   onExport,
   onImportClick,
   onShare,
   shareCopied,
 }: {
-  hasCars: boolean;
   onAdd: () => void;
   onPaste: () => void;
   onWatchDemo: () => void;
-  onDemo: () => void;
   onReset: () => void;
   onExport: () => void;
   onImportClick: () => void;
@@ -335,48 +331,34 @@ function Toolbar({
   shareCopied: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="flex flex-col items-start gap-0.5">
-        <Button variant="primary" onClick={onPaste}>
-          Paste report
-        </Button>
-        <button
-          type="button"
-          onClick={onWatchDemo}
-          className="-ml-0.5 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-[11px] text-[color:var(--color-muted)] hover:text-[color:var(--color-foreground)]"
-        >
-          <span>Not sure what to paste?</span>
-          <span aria-hidden>▶</span>
-          <span className="underline decoration-dotted underline-offset-2">
-            Watch demo
-          </span>
-        </button>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+      <Button variant="primary" onClick={onPaste}>
+        Paste report
+      </Button>
+      <button
+        type="button"
+        onClick={onWatchDemo}
+        className="inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-xs text-[color:var(--color-muted)] hover:text-[color:var(--color-foreground)]"
+      >
+        <span aria-hidden>▶</span>
+        <span className="underline decoration-dotted underline-offset-2">
+          Watch demo
+        </span>
+      </button>
       <Button onClick={onAdd}>Add car manually</Button>
-      {!hasCars && (
-        <Button variant="ghost" onClick={onDemo}>
-          Load demo (Sonata vs Elantra)
-        </Button>
-      )}
       <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-        {hasCars && (
-          <Button variant="ghost" onClick={onShare}>
-            {shareCopied ? "✓ Copied" : "Share link"}
-          </Button>
-        )}
-        {hasCars && (
-          <Button variant="ghost" onClick={onExport}>
-            Export JSON
-          </Button>
-        )}
+        <Button variant="ghost" onClick={onShare}>
+          {shareCopied ? "✓ Copied" : "Share link"}
+        </Button>
+        <Button variant="ghost" onClick={onExport}>
+          Export JSON
+        </Button>
         <Button variant="ghost" onClick={onImportClick}>
           Import JSON
         </Button>
-        {hasCars && (
-          <Button variant="danger" onClick={onReset}>
-            Reset
-          </Button>
-        )}
+        <Button variant="danger" onClick={onReset}>
+          Reset
+        </Button>
       </div>
     </div>
   );
