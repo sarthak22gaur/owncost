@@ -42,3 +42,6 @@ next-env.d.ts
 
 # claude code local state
 .claude/
+
+# Source video — transcoded copy lives in public/demo.mp4 and is committed.
+/demo.mov

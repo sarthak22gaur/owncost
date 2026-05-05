@@ -10,6 +10,7 @@ import {
 import { CarCard } from "@/components/CarCard";
 import { ComparisonTable } from "@/components/ComparisonTable";
 import { DeltaBreakdown } from "@/components/DeltaBreakdown";
+import { DemoVideoModal } from "@/components/DemoVideoModal";
 import { GlobalAssumptionsPanel } from "@/components/GlobalAssumptions";
 import { PasteReportModal } from "@/components/PasteReportModal";
 import { SummaryCards } from "@/components/SummaryCards";
@@ -29,6 +30,7 @@ export default function Home() {
   const [baselineId, setBaselineId] = React.useState<string | undefined>();
   const [comparisonId, setComparisonId] = React.useState<string | undefined>();
   const [pasteOpen, setPasteOpen] = React.useState(false);
+  const [demoOpen, setDemoOpen] = React.useState(false);
   const [hydrated, setHydrated] = React.useState(false);
 
   // Hydrate from localStorage. The setState inside an effect is intentional
@@ -173,6 +175,7 @@ export default function Home() {
         <Toolbar
           onAdd={addBlank}
           onPaste={() => setPasteOpen(true)}
+          onWatchDemo={() => setDemoOpen(true)}
           onDemo={loadDemo}
           onReset={reset}
           onExport={exportJson}
@@ -232,6 +235,7 @@ export default function Home() {
         onClose={() => setPasteOpen(false)}
         onConfirm={handleParsedConfirm}
       />
+      <DemoVideoModal open={demoOpen} onClose={() => setDemoOpen(false)} />
     </div>
   );
 }
@@ -268,6 +272,7 @@ function Header() {
 function Toolbar({
   onAdd,
   onPaste,
+  onWatchDemo,
   onDemo,
   onReset,
   onExport,
@@ -275,16 +280,30 @@ function Toolbar({
 }: {
   onAdd: () => void;
   onPaste: () => void;
+  onWatchDemo: () => void;
   onDemo: () => void;
   onReset: () => void;
   onExport: () => void;
   onImportClick: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="primary" onClick={onPaste}>
-        Paste report
-      </Button>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex flex-col items-start gap-0.5">
+        <Button variant="primary" onClick={onPaste}>
+          Paste report
+        </Button>
+        <button
+          type="button"
+          onClick={onWatchDemo}
+          className="-ml-0.5 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-[11px] text-[color:var(--color-muted)] hover:text-[color:var(--color-foreground)]"
+        >
+          <span>Not sure what to paste?</span>
+          <span aria-hidden>▶</span>
+          <span className="underline decoration-dotted underline-offset-2">
+            Watch demo
+          </span>
+        </button>
+      </div>
       <Button onClick={onAdd}>Add car manually</Button>
       <Button variant="ghost" onClick={onDemo}>
         Load demo (Sonata vs Elantra)
