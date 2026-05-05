@@ -141,7 +141,9 @@ export function NumberInput({
         step={step ?? "any"}
         min={min}
         max={max}
-        value={Number.isFinite(value) ? value : ""}
+        value={
+          Number.isFinite(value) ? Math.round((value as number) * 100) / 100 : ""
+        }
         onChange={(e) => {
           const v = e.target.value;
           if (v === "") {

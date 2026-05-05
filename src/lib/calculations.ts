@@ -1,5 +1,11 @@
 import type { CarComparisonItem, CostField } from "@/types/car";
 
+/** Round to 2 decimals. All computed money values pass through this so we
+ *  never persist or display a 17-digit float like 1516.6120894817977. */
+export function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 export function resolveCost(field: CostField): number {
   return Number.isFinite(field.value) ? field.value : 0;
 }
@@ -28,9 +34,9 @@ export function monthlyPayment(
 ): number {
   const principal = Math.max(0, price - downPayment);
   if (termMonths <= 0) return 0;
-  if (aprPct === 0) return principal / termMonths;
+  if (aprPct === 0) return round2(principal / termMonths);
   const r = aprPct / 100 / 12;
-  return (principal * r) / (1 - Math.pow(1 + r, -termMonths));
+  return round2((principal * r) / (1 - Math.pow(1 + r, -termMonths)));
 }
 
 export function totalInterest(
@@ -41,7 +47,7 @@ export function totalInterest(
 ): number {
   const principal = Math.max(0, price - downPayment);
   const pmt = monthlyPayment(price, downPayment, aprPct, termMonths);
-  return Math.max(0, pmt * termMonths - principal);
+  return round2(Math.max(0, pmt * termMonths - principal));
 }
 
 /** Effective combined MPG, weighted by city/highway split if present. */
@@ -75,7 +81,7 @@ export function computedFuelCost(car: CarComparisonItem): number {
   for (let y = 0; y < car.ownershipYears; y++) {
     total += baseAnnual * Math.pow(1 + infl, y);
   }
-  return total;
+  return round2(total);
 }
 
 export function computedFinancingCost(car: CarComparisonItem): number {
@@ -117,12 +123,12 @@ export function cashFlow(car: CarComparisonItem): CashFlow {
     car.apr,
     car.loanTermMonths,
   );
-  const totalLoan = pmt * car.loanTermMonths;
+  const totalLoan = round2(pmt * car.loanTermMonths);
   return {
     monthlyPayment: pmt,
     totalLoanPaid: totalLoan,
-    upfront: car.downPayment + resolveCost(car.taxesFees),
-    totalOutOfPocket: car.downPayment + totalLoan,
+    upfront: round2(car.downPayment + resolveCost(car.taxesFees)),
+    totalOutOfPocket: round2(car.downPayment + totalLoan),
   };
 }
 
@@ -145,7 +151,7 @@ export function realMonthlyCost(car: CarComparisonItem): number {
     resolveCost(car.repairs) +
     resolveCost(car.taxesFees);
   const months = Math.max(1, car.ownershipYears * 12);
-  return pmt + operating / months;
+  return round2(pmt + operating / months);
 }
 
 function clamp(n: number, lo: number, hi: number) {
